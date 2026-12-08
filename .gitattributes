@@ -1,0 +1,11 @@
+# Keep LF line endings in the repository and in Linux containers,
+# even when the repo is checked out on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.webp binary
+*.mp3 binary
+*.ogg binary
+*.wav binary
+*.m4a binary

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Christmas Quiz - Projector</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/display.css">
+  <script type="module" src="/js/display.js"></script>
+</head>
+<body class="display-page">
+  <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+
+  <!-- Fixed 1920x1080 stage, scaled to the screen (16:9, letterboxed). -->
+  <div id="stage" class="stage">
+    <div id="lights" class="lights" aria-hidden="true"></div>
+    <div id="screen" class="screen" aria-live="polite"></div>
+    <div id="fx" class="fx-layer" aria-hidden="true"></div>
+  </div>
+
+  <div id="connBadge" class="conn-badge hidden">Reconnecting&hellip;</div>
+
+  <div id="startOverlay" class="start-overlay">
+    <button id="startBtn" class="start-btn" type="button">
+      <span class="start-title">Start projector view</span>
+      <span class="start-sub">Click to enable sound effects and fullscreen</span>
+    </button>
+  </div>
+
+  <div id="authError" class="auth-error hidden">
+    <div>
+      <h1>This projector link is not valid</h1>
+      <p>Open the projector link from the admin panel (button <strong>Projector</strong>),
+        or log in as admin in this browser first.</p>
+    </div>
+  </div>
+</body>
+</html>

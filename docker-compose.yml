@@ -1,0 +1,106 @@
+# Christmas quiz: app + PostgreSQL (+ optional Cloudflare Tunnel).
+#
+#   cp .env.example .env      # then edit .env
+#   docker compose up -d --build
+#
+# Postgres is NOT published to the host: it is only reachable from the app over
+# the internal "backend" network. The app listens on 127.0.0.1:${APP_PORT} by
+# default, for a reverse proxy (nginx) on the same host.
+
+name: christmas-quiz
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-quiz}
+      POSTGRES_USER: ${POSTGRES_USER:-quiz}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    logging: *logging
+    # No "ports:" on purpose.
+
+  app:
+    build: .
+    image: christmas-quiz:latest
+    restart: unless-stopped
+    init: true # forwards signals (graceful shutdown) and reaps zombies
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL in .env}
+      TRUST_PROXY: ${TRUST_PROXY:-loopback,linklocal,uniquelocal}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      MAX_IMPORT_MB: ${MAX_IMPORT_MB:-50}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Database: the discrete PG* variables avoid URL-encoding problems with
+      # special characters in the password. DATABASE_URL (if set) wins.
+      PGHOST: db
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-quiz}
+      PGUSER: ${POSTGRES_USER:-quiz}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      DATABASE_URL: ${DATABASE_URL:-}
+    #ports:
+      # Published on loopback only (for nginx on this host). Set BIND_ADDRESS=0.0.0.0
+      # to reach it from the LAN, or remove "ports" entirely when using cloudflared.
+      #- "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    volumes:
+      # Optional custom sound files (see sounds/README.md).
+      - ./sounds:/app/sounds:ro
+    networks:
+      - backend
+      - frontend
+    logging: *logging
+
+  # --- Alternative to nginx: Cloudflare Tunnel ------------------------------------
+  # 1. Cloudflare dashboard -> Zero Trust -> Networks -> Tunnels -> create a tunnel
+  #    and copy its token into CLOUDFLARE_TUNNEL_TOKEN in .env.
+  # 2. Add a public hostname (e.g. quiz.example.com) with service  http://app:3000
+  # 3. Uncomment this service and run: docker compose up -d
+  # WebSockets work through tunnels out of the box. You can then remove the
+  # "ports:" section of the app service - the tunnel connects from inside.
+  #
+  cloudflared:
+    image: cloudflare/cloudflared:latest   # pin a version tag for reproducible deploys
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - app
+    networks:
+      - frontend
+    logging: *logging
+
+volumes:
+  pgdata:
+
+networks:
+  # Internal: no route to the outside world and nothing published from it.
+  backend:
+    internal: true
+  frontend:

@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+backups/
+*.dump
+.idea/
+.venv/
+.DS_Store
+Thumbs.db
+# Custom sound files are your own (see sounds/README.md)
+sounds/*
+!sounds/README.md

@@ -1,0 +1,923 @@
+/* Admin panel + login page. Works on laptops and phones. */
+
+body.admin {
+  min-height: 100vh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ---- Top bar ------------------------------------------------------------------------ */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(7, 22, 18, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.conn-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #888;
+}
+
+.conn-dot.on {
+  background: var(--green-light);
+  box-shadow: 0 0 8px var(--green-light);
+}
+
+.conn-dot.off {
+  background: var(--bad);
+  box-shadow: 0 0 8px var(--bad);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  min-height: 40px;
+  padding: 0.35em 1em;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab.active {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--gold);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+main {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+/* ---- Cards & layout -------------------------------------------------------------------- */
+
+.card {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: rgba(14, 40, 34, 0.82);
+  box-shadow: var(--shadow);
+}
+
+.card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.grow,
+.card-title .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn-lg {
+  min-height: 56px;
+  padding: 0.6em 1.4em;
+  font-size: 1.15rem;
+}
+
+.btn .kbd-hint,
+.btn kbd {
+  margin-left: 2px;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.badge.ok {
+  background: rgba(52, 196, 106, 0.2);
+  color: #a6f0c0;
+}
+
+.badge.warn {
+  background: rgba(245, 200, 76, 0.2);
+  color: var(--gold);
+}
+
+/* "Question hidden on the projector" + show/hide buttons */
+.btn-row.visibility {
+  align-items: center;
+  margin: 0 0 10px;
+}
+
+.type-badge {
+  display: inline-block;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.t-multiple_choice {
+  background: rgba(30, 136, 229, 0.25);
+  color: #9fd0ff;
+}
+
+.t-open {
+  background: rgba(142, 68, 173, 0.3);
+  color: #e0b5f5;
+}
+
+.t-feud {
+  background: rgba(245, 200, 76, 0.22);
+  color: var(--gold);
+}
+
+/* ---- Start panel -------------------------------------------------------------------------- */
+
+.start-panel {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.start-panel > label {
+  margin-top: 8px;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 6px 18px;
+  margin-top: 14px;
+}
+
+.settings-grid .num-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+}
+
+.settings-grid .num-field input {
+  width: 90px;
+  margin: 0;
+}
+
+/* ---- Game header ---------------------------------------------------------------------------- */
+
+.gh-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+.gh-code {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 14px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: rgba(245, 200, 76, 0.1);
+}
+
+.gh-code strong {
+  font-size: 1.9rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+
+.gh-info {
+  flex: 1;
+  min-width: 180px;
+}
+
+.gh-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+/* ---- Buzzer card ------------------------------------------------------------------------------ */
+
+.buzz-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.buzz-state .icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.buzz-state.locked {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+}
+
+.buzz-state.open {
+  border: 2px solid var(--gold);
+  background: rgba(245, 200, 76, 0.16);
+  color: #ffe9a8;
+}
+
+.buzz-state.winner {
+  background: var(--team);
+  color: var(--team-text);
+}
+
+.buzz-state.winner.correct {
+  box-shadow: 0 0 0 3px #8dffb6;
+}
+
+.buzz-state .ms {
+  margin-left: auto;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+#buzzerCard.flash {
+  animation: card-flash 0.6s ease-out;
+}
+
+@keyframes card-flash {
+  from {
+    box-shadow: 0 0 0 4px var(--gold), 0 0 40px rgba(245, 200, 76, 0.6);
+  }
+}
+
+.lockout-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.15em 0.7em;
+  border-radius: 999px;
+  background: var(--team, #555);
+  color: var(--team-text, #fff);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.btn-row.judge .btn {
+  flex: 1 1 160px;
+}
+
+.btn-row.judge .hint {
+  flex: 1 1 220px;
+}
+
+/* ---- Question card ---------------------------------------------------------------------------------- */
+
+.q-admin-text {
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: pre-line;
+}
+
+.q-admin-img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+
+.mc-list {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-list li {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mc-list li.correct {
+  background: rgba(52, 196, 106, 0.22);
+  color: #c8f7d8;
+  font-weight: 700;
+}
+
+.admin-answer {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(52, 196, 106, 0.5);
+  border-radius: 10px;
+  background: rgba(52, 196, 106, 0.15);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.nav select.jump {
+  flex: 1 1 220px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* ---- Feud card --------------------------------------------------------------------------------------- */
+
+.feud-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.feud-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 48px auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.feud-row .num {
+  font-weight: 900;
+  color: var(--gold);
+  text-align: center;
+}
+
+.feud-row .txt {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.feud-row .p {
+  font-weight: 800;
+  text-align: right;
+}
+
+.feud-row.s-scored {
+  background: rgba(245, 200, 76, 0.2);
+}
+
+.feud-row.s-shown {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--muted);
+}
+
+.feud-row .acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.feud-row .chip {
+  margin-left: 6px;
+  vertical-align: 1px;
+}
+
+/* ---- Rejoin requests ------------------------------------------------------------------------------ */
+
+.rejoin-card {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(245, 200, 76, 0.35), var(--shadow);
+}
+
+.rejoin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- Preview -------------------------------------------------------------------------------------------- */
+
+.preview-frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #000;
+}
+
+.preview-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
+/* ---- Teams ---------------------------------------------------------------------------------------------- */
+
+.team-list {
+  display: grid;
+  gap: 6px;
+}
+
+.team-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.team-row .team-swatch {
+  align-self: stretch;
+  border-radius: 4px;
+  background: var(--team);
+}
+
+.team-row .team-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.team-row .team-score {
+  min-width: 3ch;
+  font-size: 1.25rem;
+  font-weight: 900;
+  text-align: right;
+}
+
+.team-row.offline .team-name {
+  opacity: 0.6;
+}
+
+.team-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.online-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.online-dot.on {
+  background: var(--green-light);
+  box-shadow: 0 0 6px var(--green-light);
+}
+
+.online-dot.off {
+  background: #666;
+}
+
+/* ---- Score log ------------------------------------------------------------------------------------------- */
+
+.log-list {
+  display: grid;
+  gap: 4px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  font-size: 0.95rem;
+}
+
+.log-list .amt {
+  display: inline-block;
+  min-width: 3.5ch;
+  font-weight: 900;
+}
+
+.log-list .amt.pos {
+  color: var(--green-light);
+}
+
+.log-list .amt.neg {
+  color: #ff8a80;
+}
+
+/* ---- Team menu ---------------------------------------------------------------------------------------- */
+
+.menu-list {
+  display: grid;
+  gap: 8px;
+}
+
+.menu-list .btn {
+  justify-content: flex-start;
+}
+
+/* ---- Quiz editor ------------------------------------------------------------------------------------------- */
+
+.editor {
+  display: grid;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.toolbar h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.toolbar .btn-row {
+  margin: 0;
+}
+
+.quiz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.quiz-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+}
+
+.quiz-card .desc {
+  margin: 0 0 8px;
+  white-space: pre-line;
+}
+
+.quiz-card .counts {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.empty-state {
+  text-align: center;
+}
+
+.question-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.question-row {
+  display: grid;
+  grid-template-columns: 34px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.qr-num {
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: var(--gold);
+  text-align: center;
+}
+
+.qr-thumb {
+  width: 64px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.qr-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.qr-text {
+  margin-top: 2px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.qr-answer {
+  margin-top: 2px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+/* Question dialog */
+.question-form,
+.type-specific {
+  display: grid;
+  gap: 12px;
+}
+
+.type-specific .btn-row {
+  margin-top: 0;
+}
+
+.type-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.option-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.option-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.option-row.feud {
+  grid-template-columns: 26px minmax(0, 1fr) 90px auto;
+}
+
+.option-row input[type="text"],
+.option-row input[type="number"] {
+  margin: 0;
+}
+
+.option-row .letter {
+  font-weight: 900;
+  color: var(--gold);
+}
+
+.correct-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.image-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.img-preview {
+  max-width: 220px;
+  max-height: 130px;
+  border-radius: 8px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.card > .hint {
+  margin-bottom: 10px;
+}
+
+/* ---- History -------------------------------------------------------------------------------------------------- */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table.history {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+table.history th,
+table.history td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: left;
+  vertical-align: top;
+}
+
+table.history th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+/* ---- Help & projector dialog ------------------------------------------------------------------------------ */
+
+.shortcut-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+
+.shortcut-list dt {
+  text-align: right;
+}
+
+.shortcut-list dd {
+  margin: 0;
+}
+
+.link-box {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9rem;
+}
+
+/* ---- Login page ---------------------------------------------------------------------------------------------------- */
+
+body.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.login-card {
+  width: min(380px, 100%);
+  padding: 26px 22px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: rgba(14, 40, 34, 0.9);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.login-card h1 {
+  margin: 8px 0 16px;
+  color: var(--gold);
+}
+
+.login-card form {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+
+.login-card .btn {
+  min-height: 50px;
+}
+
+/* ---- Small screens (phone) --------------------------------------------------------------------------------------- */
+
+@media (max-width: 1000px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  main {
+    padding: 10px;
+  }
+  .topbar {
+    padding: 6px 10px;
+  }
+  .brand span:not(.conn-dot) {
+    display: none;
+  }
+  .top-actions {
+    margin-left: 0;
+  }
+  .card {
+    padding: 12px;
+  }
+  .btn kbd {
+    display: none;
+  }
+  .question-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .question-row .qr-thumb {
+    display: none;
+  }
+  .question-row .qr-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .team-row {
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+  }
+  .team-actions {
+    grid-column: 2 / -1;
+  }
+  .feud-row {
+    grid-template-columns: 24px minmax(0, 1fr) 40px;
+  }
+  .feud-row .acts {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .option-row.feud {
+    grid-template-columns: minmax(0, 1fr) 76px auto;
+  }
+  .option-row.feud .letter {
+    display: none;
+  }
+}

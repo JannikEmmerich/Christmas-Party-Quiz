@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Quiz Admin - Login</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script type="module" src="/js/login.js"></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <img src="/img/favicon.svg" alt="" class="login-logo" width="72" height="72">
+    <h1>Quiz Admin</h1>
+    <form id="loginForm">
+      <label for="password">Admin password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      <p id="loginError" class="error" role="alert"></p>
+      <button id="loginBtn" class="btn btn-primary" type="submit">Log in</button>
+    </form>
+  </main>
+</body>
+</html>

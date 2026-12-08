@@ -1,0 +1,395 @@
+/* Shared design tokens and components for all views (admin, projector, phones). */
+
+:root {
+  color-scheme: dark;
+
+  /* Festive palette - readability first */
+  --bg: #0b1f1a;
+  --bg-2: #10302a;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.14);
+  --text: #fff9ee;
+  --muted: #b5c7bf;
+  --faint: #7f958c;
+
+  --gold: #f5c84c;
+  --gold-deep: #d9a521;
+  --red: #d93636;
+  --red-deep: #a31f1f;
+  --green: #2fa55a;
+  --green-light: #5fd08a;
+  --ok: #34c46a;
+  --bad: #ff5252;
+
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--text);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1200px 600px at 50% -10%, rgba(245, 200, 76, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgba(217, 54, 54, 0.14), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(47, 165, 90, 0.14), transparent 60%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.4;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--gold);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.icon {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.icon svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Buttons ---------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #ffd666, var(--gold-deep));
+  border-color: #ffe08a;
+  color: #2b1d00;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #ffe08a, var(--gold));
+}
+
+.btn-success {
+  background: linear-gradient(180deg, #3cc36d, #23864a);
+  border-color: #6fe39b;
+  color: #fff;
+}
+
+.btn-success:hover {
+  background: linear-gradient(180deg, #4fd37f, #2a9a56);
+}
+
+.btn-danger {
+  background: linear-gradient(180deg, #e84848, var(--red-deep));
+  border-color: #ff8080;
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: linear-gradient(180deg, #f25c5c, #b52424);
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+.btn-small {
+  min-height: 34px;
+  padding: 0.25em 0.7em;
+  font-size: 0.9em;
+  border-radius: 9px;
+}
+
+.btn-icon {
+  min-width: 44px;
+  padding: 0.4em;
+}
+
+.btn.active,
+.btn[aria-pressed="true"] {
+  background: rgba(245, 200, 76, 0.22);
+  border-color: var(--gold);
+  color: #fff3c9;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 0.35em;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-family: var(--font);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0.85;
+}
+
+/* ---- Forms ------------------------------------------------------------------ */
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="number"],
+input:not([type]),
+select,
+textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55em 0.75em;
+  margin-top: 0.3em;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.35;
+}
+
+select option {
+  background: #14302a;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.25em;
+  height: 1.25em;
+  accent-color: var(--gold);
+  vertical-align: middle;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-weight: 500;
+  min-height: 40px;
+}
+
+.error {
+  color: #ffb3b3;
+  font-weight: 600;
+}
+
+.error:empty {
+  display: none;
+}
+
+/* ---- Toasts ------------------------------------------------------------------ */
+
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(92vw, 520px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  padding: 0.7em 1.1em;
+  border-radius: 12px;
+  background: #1d3a33;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+  animation: toast-in 0.2s ease-out;
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.toast-error {
+  background: #4a1717;
+  border-color: #c04646;
+}
+
+.toast-success {
+  background: #173f27;
+  border-color: #3c9c5e;
+}
+
+.toast.out {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ---- Dialogs ------------------------------------------------------------------ */
+
+dialog.modal {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: #11291f;
+  color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+dialog.modal.wide {
+  width: min(860px, calc(100vw - 24px));
+}
+
+dialog.modal::backdrop {
+  background: rgba(3, 10, 8, 0.7);
+  backdrop-filter: blur(2px);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.modal-body {
+  padding: 18px 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---- Confetti (team phones, projector) ------------------------------------- */
+
+.confetti-piece {
+  position: absolute;
+  top: -20px;
+  width: 12px;
+  height: 18px;
+  border-radius: 3px;
+  pointer-events: none;
+  animation: confetti-fall var(--dur, 2.6s) cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx, 0px), var(--fall, 110vh), 0) rotate(var(--rot, 540deg));
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

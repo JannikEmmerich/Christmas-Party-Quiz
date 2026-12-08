@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1f1a">
+  <title>Christmas Quiz - Buzzer</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/team.css">
+  <script type="module" src="/js/team.js"></script>
+</head>
+<body class="team-page">
+  <div id="loadingView" class="loading-view">Connecting&hellip;</div>
+
+  <!-- Join form -->
+  <main id="joinView" class="join-view hidden">
+    <div class="join-card">
+      <div id="joinLogo" class="join-logo"></div>
+      <h1>Christmas Quiz</h1>
+      <p class="muted center">Join with the code shown on the big screen.</p>
+      <p id="joinNotice" class="notice hidden" role="status"></p>
+      <form id="joinForm" novalidate>
+        <label for="code">Game code</label>
+        <input id="code" name="code" maxlength="8" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCDE" required>
+
+        <label for="name">Team name</label>
+        <input id="name" name="name" maxlength="24" autocomplete="off" placeholder="e.g. The Jolly Elves" required>
+
+        <fieldset class="colors">
+          <legend>Team color</legend>
+          <div id="swatches" class="swatches">
+            <p class="muted small">Enter the game code to see the free colors.</p>
+          </div>
+        </fieldset>
+
+        <p id="joinError" class="error" role="alert"></p>
+        <button id="joinBtn" class="btn btn-primary btn-block" type="submit">Join the game</button>
+      </form>
+      <p id="joinInfo" class="muted small center"></p>
+
+      <!-- Rejoin: this phone takes over a team that is already playing (the quiz host must allow it) -->
+      <div id="rejoinBox" class="rejoin hidden">
+        <button id="rejoinToggle" class="link-btn" type="button" aria-expanded="false">Already playing? Rejoin your team</button>
+        <div id="rejoinPanel" class="hidden">
+          <p class="muted small center">Pick your team. The quiz host has to let you in.</p>
+          <div id="rejoinTeams" class="rejoin-teams"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Waiting until the quiz host approves a rejoin request -->
+  <main id="pendingView" class="join-view hidden">
+    <div class="join-card center">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>Waiting for the quiz host…</h2>
+      <p id="pendingText" class="muted"></p>
+      <button id="pendingCancel" class="btn btn-ghost btn-block" type="button">Cancel</button>
+    </div>
+  </main>
+
+  <!-- Buzzer -->
+  <main id="gameView" class="game-view hidden">
+    <header id="teamBar" class="team-bar">
+      <span id="teamName" class="team-name"></span>
+      <span class="team-score"><strong id="teamScore">0</strong> pts</span>
+    </header>
+
+    <button id="buzzer" class="buzzer" type="button" data-state="wait">
+      <span id="buzzerMain" class="buzzer-main">Wait&hellip;</span>
+      <span id="buzzerSub" class="buzzer-sub"></span>
+    </button>
+
+    <p id="wakeHint" class="wake-hint hidden">This browser can't keep your screen on - turn off auto-lock while playing.</p>
+
+    <footer class="team-foot">
+      <span id="roundInfo"></span>
+      <span id="connInfo" class="conn">Connected</span>
+      <button id="leaveBtn" class="link-btn" type="button">Leave</button>
+    </footer>
+  </main>
+</body>
+</html>

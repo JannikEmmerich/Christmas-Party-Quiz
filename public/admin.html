@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0b1f1a">
+  <title>Quiz Admin</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script type="module" src="/js/admin.js"></script>
+</head>
+<body class="admin">
+  <header class="topbar">
+    <div class="brand">
+      <img src="/img/favicon.svg" alt="" width="30" height="30">
+      <span>Quiz Admin</span>
+      <span id="connDot" class="conn-dot" title="Connecting…"></span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-tab="game" class="tab active">Game</button>
+      <button type="button" data-tab="quizzes" class="tab">Quizzes</button>
+      <button type="button" data-tab="history" class="tab">History</button>
+    </nav>
+    <div class="top-actions">
+      <button id="muteBtn" type="button" class="btn btn-ghost btn-icon" title="Projector sound" aria-pressed="false">&#128266;</button>
+      <button id="projectorBtn" type="button" class="btn btn-ghost">Projector</button>
+      <button id="helpBtn" type="button" class="btn btn-ghost btn-icon" title="Keyboard shortcuts (?)">?</button>
+      <button id="logoutBtn" type="button" class="btn btn-ghost">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Game control -->
+    <section id="tab-game" class="tab-panel">
+      <div id="startPanel" class="card start-panel hidden"></div>
+
+      <div id="gamePanel" class="game-layout hidden">
+        <div class="col col-main">
+          <div id="rejoinCard" class="card rejoin-card hidden"></div>
+          <div id="gameHeader" class="card"></div>
+          <div id="buzzerCard" class="card hidden"></div>
+          <div id="feudCard" class="card hidden"></div>
+          <div id="questionCard" class="card hidden"></div>
+        </div>
+        <div class="col col-side">
+          <div id="previewCard" class="card">
+            <div class="card-title">
+              <span>Projector preview</span>
+              <button id="previewToggle" type="button" class="btn btn-small btn-ghost">Hide</button>
+            </div>
+            <div id="previewFrame" class="preview-frame">
+              <iframe id="previewIframe" title="Projector preview" tabindex="-1"></iframe>
+            </div>
+          </div>
+          <div id="teamsCard" class="card"></div>
+          <div id="logCard" class="card"></div>
+          <div id="settingsCard" class="card"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz editor -->
+    <section id="tab-quizzes" class="tab-panel hidden"></section>
+
+    <!-- Past games -->
+    <section id="tab-history" class="tab-panel hidden"></section>
+  </main>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>

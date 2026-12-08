@@ -1,0 +1,98 @@
+{
+  "format": "christmas-quiz",
+  "version": 1,
+  "quiz": {
+    "title": "Christmas Classics",
+    "description": "Sample quiz: 3 multiple choice, 3 open and 3 Family Feud questions. The Family Feud survey numbers are made up for fun.",
+    "questions": [
+      {
+        "type": "multiple_choice",
+        "text": "Which country is usually credited with starting the tradition of the decorated Christmas tree?",
+        "points": 10,
+        "options": [
+          { "text": "Germany", "correct": true },
+          { "text": "England", "correct": false },
+          { "text": "Norway", "correct": false },
+          { "text": "United States", "correct": false }
+        ]
+      },
+      {
+        "type": "open",
+        "text": "In the film \"Home Alone\", to which city is the McCallister family flying when they leave Kevin behind?",
+        "answer": "Paris",
+        "points": 10
+      },
+      {
+        "type": "feud",
+        "text": "Name something you might find under a Christmas tree.",
+        "answers": [
+          { "text": "Presents", "points": 42 },
+          { "text": "Pine needles", "points": 18 },
+          { "text": "The cat", "points": 12 },
+          { "text": "Tree skirt", "points": 10 },
+          { "text": "A toy train", "points": 7 },
+          { "text": "Wrapping paper", "points": 5 }
+        ]
+      },
+      {
+        "type": "multiple_choice",
+        "text": "In \"The Twelve Days of Christmas\", how many gifts does \"my true love\" give in total?",
+        "points": 20,
+        "options": [
+          { "text": "78", "correct": false },
+          { "text": "144", "correct": false },
+          { "text": "364", "correct": true },
+          { "text": "1,000", "correct": false }
+        ]
+      },
+      {
+        "type": "open",
+        "text": "What is the name of the Grinch's loyal dog?",
+        "answer": "Max",
+        "points": 10
+      },
+      {
+        "type": "feud",
+        "text": "Name one of Santa's reindeer.",
+        "answers": [
+          { "text": "Rudolph", "points": 31 },
+          { "text": "Dasher", "points": 14 },
+          { "text": "Blitzen", "points": 11 },
+          { "text": "Donner", "points": 10 },
+          { "text": "Comet", "points": 9 },
+          { "text": "Prancer", "points": 8 },
+          { "text": "Dancer", "points": 7 },
+          { "text": "Vixen", "points": 6 }
+        ]
+      },
+      {
+        "type": "multiple_choice",
+        "text": "According to Guinness World Records, which song is the best-selling single of all time?",
+        "points": 10,
+        "options": [
+          { "text": "All I Want for Christmas Is You", "correct": false },
+          { "text": "White Christmas", "correct": true },
+          { "text": "Last Christmas", "correct": false },
+          { "text": "Jingle Bell Rock", "correct": false }
+        ]
+      },
+      {
+        "type": "open",
+        "text": "Saint Nicholas, the bishop who inspired Santa Claus, was born in a region that today belongs to which country?",
+        "answer": "Turkey (Türkiye) - he was born in Patara, Lycia",
+        "points": 15
+      },
+      {
+        "type": "feud",
+        "text": "Name a reason to return a Christmas present.",
+        "answers": [
+          { "text": "Wrong size", "points": 38 },
+          { "text": "Don't like it", "points": 24 },
+          { "text": "Already have it", "points": 16 },
+          { "text": "It's broken", "points": 9 },
+          { "text": "Rather have the money", "points": 7 }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+# Keep the build context (and the image) small and free of secrets.
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+.venv
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+Dockerfile
+docker-compose*.yml
+.dockerignore
+deploy
+docs
+scripts
+*.md
+!sounds/README.md
+backups
+*.dump
+*.sql.gz

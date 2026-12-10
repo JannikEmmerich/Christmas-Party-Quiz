@@ -337,12 +337,26 @@ function buzzerView(g, myId) {
 
   if (b.winner?.teamId === myId) {
     if (b.judged === 'correct') return { state: 'correct', main: 'Correct!', sub: b.winner.points ? `+${b.winner.points} points` : 'Well done!' };
-    return { state: 'first', main: "You're first!", sub: 'Answer now!' };
+    // Queue mode: a team that moved up the line didn't buzz first.
+    return { state: 'first', main: b.winner.first === false ? 'Your turn!' : "You're first!", sub: 'Answer now!' };
   }
   if (b.lockedOut.includes(myId)) return { state: 'lockedout', main: 'Locked out', sub: 'Your team already answered this question' };
+  const answering = b.winner ? team(b.winner.teamId) : null;
+  const answeringName = answering?.name ?? 'Another team';
+  // Queue mode: waiting in line behind the team that's answering.
+  const spot = (b.queue ?? []).findIndex((e) => e.teamId === myId);
+  if (spot >= 0) {
+    return {
+      state: 'queued',
+      main: `#${spot + 2}`,
+      sub: spot === 0 ? `You're next - ${answeringName} is answering` : `in line - ${answeringName} is answering`,
+    };
+  }
   if (b.winner) {
-    const w = team(b.winner.teamId);
-    return { state: 'other', main: w?.name ?? 'Another team', sub: b.judged === 'correct' ? 'got it right!' : 'was faster!', color: w?.color };
+    if (b.queueMode && b.open && b.judged !== 'correct') {
+      return { state: 'open', main: 'BUZZ!', sub: `${answeringName} is answering - buzz to get in line` };
+    }
+    return { state: 'other', main: answeringName, sub: b.judged === 'correct' ? 'got it right!' : 'was faster!', color: answering?.color };
   }
   if (b.open) return { state: 'open', main: 'BUZZ!', sub: 'Tap now!' };
   if (q.revealed) {

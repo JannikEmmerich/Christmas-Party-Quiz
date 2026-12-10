@@ -337,6 +337,22 @@ main {
   font-weight: 600;
 }
 
+/* Queue mode: the teams waiting for their turn */
+.line-list .chip {
+  font-weight: 800;
+}
+
+.chip-ms {
+  margin-left: 0.5em;
+  font-size: 0.8em;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.line-list .line-note {
+  flex-basis: 100%;
+}
+
 .chip {
   display: inline-block;
   padding: 0.15em 0.7em;

@@ -812,6 +812,81 @@ body.display-page.hide-cursor {
   box-shadow: 0 0 0 8px #8dffb6, 0 0 70px rgba(47, 184, 98, 0.7);
 }
 
+/* Queue mode: banner of the team that's answering + the line next to it */
+.footer-row {
+  display: flex;
+  gap: 28px;
+  width: 100%;
+  height: 100%;
+}
+
+.footer-row .banner {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  flex: 0 0 480px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 20px;
+  border-radius: 24px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+}
+
+.line-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.line-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line-list .team-chip {
+  gap: 14px;
+  max-width: 100%;
+  padding: 2px 20px 2px 6px;
+  font-size: 28px;
+  box-shadow: none;
+  animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.line-pos {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 22px;
+}
+
+.line-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line-more,
+.line-empty {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 @keyframes banner-in {
   from {
     opacity: 0;

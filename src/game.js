@@ -10,7 +10,8 @@
 // Concurrency rules:
 //  * buzz() is completely synchronous. Node.js runs one event handler at a time,
 //    so "is anybody first already? -> no -> you are first" can never interleave
-//    with another buzz: two near-simultaneous buzzes can never both win.
+//    with another buzz: two near-simultaneous buzzes can never both win (and in
+//    queue mode, the order of the line is exactly the order the buzzes arrived).
 //  * Admin commands and team joins run through exclusive() (a promise queue), so
 //    a double-click or two admin devices cannot e.g. award points twice.
 //
@@ -44,6 +45,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   hideQuestion: false, // a new question starts hidden on the projector; the host shows it (Q)
   hideOptions: false, // multiple choice: the choices stay hidden until the host shows them (Q)
   autoOpen: false, // open the buzzers as soon as the question (and its choices) is on screen
+  buzzQueue: false, // several teams can buzz; they answer one after another, in buzz order
   autoReopen: true, // reopen the buzzers after a wrong answer (Family Feud: after every answer)
   wrongPenalty: false, // deduct points for wrong answers
   penaltyPoints: 5,
@@ -87,6 +89,7 @@ export function normalizeSettings(input, base = DEFAULT_SETTINGS) {
     hideQuestion: Boolean(pick('hideQuestion')),
     hideOptions: Boolean(pick('hideOptions')),
     autoOpen: Boolean(pick('autoOpen')),
+    buzzQueue: Boolean(pick('buzzQueue')),
     autoReopen: Boolean(pick('autoReopen')),
     wrongPenalty: Boolean(pick('wrongPenalty')),
     penaltyPoints: cleanInt(pick('penaltyPoints'), { field: 'Penalty points', min: 0, max: 1000 }),
@@ -210,8 +213,15 @@ export class GameService extends EventEmitter {
       buzzer: {
         open: false,
         openedAt: 0, // performance.now() when opened - used for the reaction time
-        winner: null, // { teamId, ms, points? } - the team that buzzed first (points once judged correct)
+        // The team whose turn it is: { teamId, ms, first, points? } - ms = reaction time,
+        // first = it buzzed first, points once judged correct.
+        winner: null,
         judged: null, // null | 'correct'
+        // Queue mode ("several teams can buzz"): the teams that buzzed after the
+        // winner and wait for their turn, in buzz order: [{ teamId, ms, first }].
+        // Always empty with a single buzzer.
+        queue: [],
+        buzzes: 0, // buzzes since the buzzers opened (to tell the first one)
         lockedOut: new Set(), // teams that may not buzz again for this question
       },
     };
@@ -335,6 +345,39 @@ export class GameService extends EventEmitter {
     b.openedAt = performance.now();
     b.winner = null;
     b.judged = null;
+    b.queue = [];
+    b.buzzes = 0;
+  }
+
+  /** Nobody may buzz any more (answer revealed / round over): locks and empties the line. */
+  _stopBuzzing(b) {
+    b.open = false;
+    b.queue = [];
+  }
+
+  /** Somebody is answering or waiting for their turn. */
+  _inLine(b) {
+    return Boolean((b.winner && !b.judged) || b.queue.length);
+  }
+
+  /**
+   * Queue mode: `teamId` has given its answer (wrong, or a Family Feud answer).
+   * It leaves the line and the next team in line answers. The buzzers normally
+   * stay open the whole time; if the host locked them and nobody is waiting any
+   * more, "auto reopen" opens them again.
+   */
+  _nextInLine(round, teamId) {
+    const g = this.game;
+    const b = round.buzzer;
+    b.queue = b.queue.filter((e) => e.teamId !== teamId);
+    if (b.winner?.teamId === teamId) {
+      b.winner = b.queue.shift() ?? null;
+      b.judged = null;
+    }
+    if (b.winner || b.queue.length) return;
+    const someoneLeft = [...g.teams.keys()].some((id) => !b.lockedOut.has(id));
+    if (!someoneLeft) b.open = false;
+    else if (!b.open && g.settings.autoReopen) this._openBuzzer(b);
   }
 
   /** Setting "open buzzers automatically": opens them once the question and its choices are on screen. */
@@ -382,7 +425,7 @@ export class GameService extends EventEmitter {
     await this.gameStore.updateGame(g.id, { status: 'finished', screen: 'podium', finishedAt: new Date() });
     g.status = 'finished';
     g.screen = 'podium';
-    if (g.round) g.round.buzzer.open = false;
+    if (g.round) this._stopBuzzing(g.round.buzzer);
     this._dropRejoinRequests();
     this.log.info(`Game ${g.code} finished`);
     this._changed({ type: 'fanfare' });
@@ -392,6 +435,12 @@ export class GameService extends EventEmitter {
     const g = this._requireGame();
     const settings = normalizeSettings(input, g.settings);
     await this.gameStore.updateGame(g.id, { settings });
+    const b = g.round?.buzzer;
+    if (b && g.settings.buzzQueue && !settings.buzzQueue) {
+      // Back to a single buzzer: the line is gone, the team on turn keeps answering.
+      b.queue = [];
+      if (b.winner) b.open = false;
+    }
     g.settings = settings;
     this._changed(null);
   }
@@ -509,7 +558,7 @@ export class GameService extends EventEmitter {
     }
     if (round.revealed === show) return;
     await this._saveRound(show ? { revealed: true, ...SHOW_ALL } : { revealed: false });
-    if (show) round.buzzer.open = false; // nobody buzzes once the answer is out
+    if (show) this._stopBuzzing(round.buzzer); // nobody buzzes once the answer is out
     this._changed(show ? { type: 'reveal' } : null);
   }
 
@@ -518,8 +567,17 @@ export class GameService extends EventEmitter {
   // ===========================================================================
 
   openBuzzers() {
-    const { round } = this._requireRound();
-    this._openBuzzer(round.buzzer);
+    const { g, round } = this._requireRound();
+    const b = round.buzzer;
+    if (g.settings.buzzQueue && this._inLine(b)) {
+      // Queue mode with teams in line: keep the line, let more teams get in.
+      if (!b.open) {
+        b.open = true;
+        b.openedAt = performance.now();
+      }
+    } else {
+      this._openBuzzer(b);
+    }
     this._changed({ type: 'open' });
   }
 
@@ -529,7 +587,7 @@ export class GameService extends EventEmitter {
     this._changed(null);
   }
 
-  /** Clears who buzzed and all lock-outs, then re-arms the buzzers for everybody. */
+  /** Clears who buzzed, the line and all lock-outs, then re-arms the buzzers for everybody. */
   resetBuzzers() {
     const { round } = this._requireRound();
     round.buzzer.lockedOut.clear();
@@ -540,8 +598,12 @@ export class GameService extends EventEmitter {
   /**
    * A team pressed its buzzer. SYNCHRONOUS ON PURPOSE - see the header comment:
    * the check and the assignment of the winner happen without any await in
-   * between, so exactly one team can win, and buzzes while locked are ignored
-   * (no queue).
+   * between, so exactly one team can win, and buzzes while locked are ignored.
+   *  - Single buzzer: the first team answers, every other buzzer locks.
+   *  - Queue mode (setting "several teams can buzz"): the buzzers stay open;
+   *    later teams get in line behind the team that's answering. A team can be
+   *    in line only once at a time.
+   * Returns the team's place in line (1 = its turn now).
    */
   buzz(teamId) {
     const g = this.game;
@@ -549,13 +611,33 @@ export class GameService extends EventEmitter {
     if (!g.teams.has(teamId)) return { ok: false, reason: 'unknown-team' };
     const b = g.round.buzzer;
     if (b.lockedOut.has(teamId)) return { ok: false, reason: 'locked-out' };
-    if (!b.open || b.winner) return { ok: false, reason: 'closed' };
+    if (!b.open) return { ok: false, reason: 'closed' };
+    const entry = { teamId, ms: Math.round(performance.now() - b.openedAt), first: b.buzzes === 0 };
 
-    b.open = false; // every other buzzer is locked from this moment on
-    b.winner = { teamId, ms: Math.round(performance.now() - b.openedAt) };
-    b.judged = null;
-    this._changed({ type: 'buzz', teamId });
-    return { ok: true, first: true };
+    if (!g.settings.buzzQueue) {
+      if (b.winner) return { ok: false, reason: 'closed' };
+      b.open = false; // every other buzzer is locked from this moment on
+      b.buzzes++;
+      b.winner = entry;
+      b.judged = null;
+      this._changed({ type: 'buzz', teamId, position: 1 });
+      return { ok: true, first: true, position: 1 };
+    }
+
+    const answering = Boolean(b.winner && !b.judged);
+    if ((answering && b.winner.teamId === teamId) || b.queue.some((e) => e.teamId === teamId)) {
+      return { ok: false, reason: 'in-line' };
+    }
+    b.buzzes++;
+    if (answering) {
+      b.queue.push(entry);
+    } else {
+      b.winner = entry;
+      b.judged = null;
+    }
+    const position = answering ? b.queue.length + 1 : 1;
+    this._changed({ type: 'buzz', teamId, position });
+    return { ok: true, first: position === 1, position };
   }
 
   // ===========================================================================
@@ -585,16 +667,18 @@ export class GameService extends EventEmitter {
 
     b.winner = { teamId: tid, ms: b.winner?.teamId === tid ? b.winner.ms : null, points: q.points };
     b.judged = 'correct';
-    b.open = false;
+    this._stopBuzzing(b); // question answered - the rest of the line doesn't get a turn
     this._changed({ type: 'correct', teamId: tid, points: q.points });
   }
 
   /**
    * Marks the team that buzzed (or the given team) wrong: optional penalty,
-   * then the buzzers reopen if "auto reopen" is on.
+   * then the buzzers reopen if "auto reopen" is on - or, in queue mode, the
+   * next team in line answers.
    *  - Multiple choice / open: the team is locked out for this question.
    *  - Family Feud: everybody may buzz again, the same team included
-   *    (unless "one answer per team" is on).
+   *    (unless "one answer per team" is on). In queue mode it gets back in line
+   *    at the end by buzzing again.
    */
   async judgeWrong(teamId) {
     const { g, q, round } = this._requireRound();
@@ -604,16 +688,22 @@ export class GameService extends EventEmitter {
     const team = this._requireTeam(tid);
     if (b.lockedOut.has(tid)) throw new AppError(`${team.name} is already locked out for this question.`);
 
-    b.open = false;
+    // Single buzzer: nobody buzzes while we save. (In queue mode teams may keep
+    // getting in line meanwhile - that doesn't change whose turn it is.)
+    if (!g.settings.buzzQueue) b.open = false;
     const penalty = g.settings.wrongPenalty ? g.settings.penaltyPoints : 0;
     if (penalty) await this._addScore({ teamId: tid, amount: -penalty, reason: 'wrong', questionId: q.id });
 
     if (q.type !== 'feud' || g.settings.feudOncePerTeam) b.lockedOut.add(tid);
-    if (b.winner?.teamId === tid) {
-      b.winner = null;
-      b.judged = null;
+    if (g.settings.buzzQueue) {
+      this._nextInLine(round, tid);
+    } else {
+      if (b.winner?.teamId === tid) {
+        b.winner = null;
+        b.judged = null;
+      }
+      this._autoReopen(q, round);
     }
-    this._autoReopen(q, round);
     this._changed({ type: 'wrong', teamId: tid, points: -penalty });
   }
 
@@ -809,8 +899,9 @@ export class GameService extends EventEmitter {
     if (g.round) {
       const b = g.round.buzzer;
       b.lockedOut.delete(team.id);
+      b.queue = b.queue.filter((e) => e.teamId !== team.id);
       if (b.winner?.teamId === team.id) {
-        b.winner = null;
+        b.winner = b.queue.shift() ?? null; // queue mode: the next team in line answers
         b.judged = null;
       }
     }
@@ -831,6 +922,8 @@ export class GameService extends EventEmitter {
   //  - Not on the board: the host presses Wrong (judgeWrong) -> big X.
   // Either way the buzzers reopen for everybody ("auto reopen") until all
   // answers are found or the host reveals the rest (feudRevealAll).
+  // Queue mode: after every answer, right or wrong, the next team in line
+  // answers; a team that has answered can buzz again to get back in line.
 
   _feudPosition(q, position) {
     return cleanInt(position, { field: 'Answer number', min: 0, max: q.options.length - 1 });
@@ -850,13 +943,19 @@ export class GameService extends EventEmitter {
     const score = option.points
       ? { teamId: tid, amount: option.points, reason: 'feud', questionId: q.id, note: option.text }
       : null;
-    b.open = false; // no buzzing while we save
+    const queueMode = g.settings.buzzQueue;
+    if (!queueMode) b.open = false; // single buzzer: no buzzing while we save
     await this._saveRound({ board: { ...round.feud.board, [pos]: { teamId: tid, points: option.points } }, ...SHOW_ALL }, score);
 
     if (g.settings.feudOncePerTeam) b.lockedOut.add(tid);
-    b.winner = { teamId: tid, ms: b.winner?.teamId === tid ? b.winner.ms : null, points: option.points };
-    b.judged = 'correct';
-    this._autoReopen(q, round); // next answer, please (clears the winner when it reopens)
+    if (queueMode && !this._roundOver(q, round)) {
+      this._nextInLine(round, tid); // next team in line, please
+    } else {
+      b.winner = { teamId: tid, ms: b.winner?.teamId === tid ? b.winner.ms : null, points: option.points };
+      b.judged = 'correct';
+      if (queueMode) this._stopBuzzing(b); // every answer is on the board
+      else this._autoReopen(q, round); // next answer, please (clears the winner when it reopens)
+    }
     this._changed({ type: 'ding', position: pos, teamId: tid, points: option.points });
   }
 
@@ -866,7 +965,7 @@ export class GameService extends EventEmitter {
     const pos = this._feudPosition(q, position);
     if (round.feud.board[pos]) return;
     await this._saveRound({ board: { ...round.feud.board, [pos]: { teamId: null, points: 0 } }, ...SHOW_ALL });
-    if (this._roundOver(q, round)) round.buzzer.open = false;
+    if (this._roundOver(q, round)) this._stopBuzzing(round.buzzer);
     this._changed({ type: 'reveal', position: pos });
   }
 
@@ -899,7 +998,7 @@ export class GameService extends EventEmitter {
     });
     if (!count) return;
     await this._saveRound({ board, ...SHOW_ALL });
-    round.buzzer.open = false;
+    this._stopBuzzing(round.buzzer);
     this._changed({ type: 'revealAll', count });
   }
 
@@ -946,6 +1045,8 @@ export class GameService extends EventEmitter {
               open: round.buzzer.open,
               winner: round.buzzer.winner ? { ...round.buzzer.winner } : null,
               judged: round.buzzer.judged,
+              queueMode: g.settings.buzzQueue, // several teams can buzz (they get in line)
+              queue: round.buzzer.queue.map((e) => ({ ...e })), // waiting behind the winner, in order
               lockedOut: [...round.buzzer.lockedOut],
             }
           : null,

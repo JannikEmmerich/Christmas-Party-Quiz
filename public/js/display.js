@@ -370,6 +370,27 @@ function FeudBody(body) {
   };
 }
 
+/**
+ * Queue mode: the teams waiting for their turn, next to the banner of the team
+ * that's answering. Shows at most 3 rows.
+ */
+function linePanel(g, b) {
+  const teams = (b.queue ?? []).map((e) => teamById(g, e.teamId)).filter(Boolean);
+  const shown = teams.length > 3 ? teams.slice(0, 2) : teams;
+  const rows = shown.map((t, i) => {
+    const row = h('li', { class: 'team-chip' }, h('span', { class: 'line-pos' }, String(i + 2)), h('span', { class: 'line-name' }, t.name));
+    setTeamColor(row, t.color);
+    return row;
+  });
+  if (teams.length > shown.length) rows.push(h('li', { class: 'line-more' }, `+${teams.length - shown.length} more`));
+  return h('div', { class: 'line' },
+    h('div', { class: 'line-title' }, 'Next in line'),
+    rows.length
+      ? h('ol', { class: 'line-list' }, rows)
+      : h('div', { class: 'line-empty' }, b.open ? 'Buzz to get in line!' : 'Nobody'),
+  );
+}
+
 /** Bottom area: who buzzed or the buzzer state. Rebuilt only when it changes. */
 function Footer(el) {
   let key = null;
@@ -382,19 +403,22 @@ function Footer(el) {
       if (b?.winner) {
         const t = teamById(g, b.winner.teamId);
         const points = b.winner.points ?? q?.points;
-        next = `winner:${b.winner.teamId}:${b.judged}:${points}:${t?.name}:${t?.color}`;
+        const correct = b.judged === 'correct';
+        // Queue mode: the line is shown next to the banner while the question is still open.
+        const showLine = b.queueMode && !correct;
+        const line = showLine ? (b.queue ?? []).map((e) => `${e.teamId}/${teamById(g, e.teamId)?.name}/${teamById(g, e.teamId)?.color}`).join(',') : '';
+        next = `winner:${b.winner.teamId}:${b.judged}:${points}:${t?.name}:${t?.color}:${b.winner.first}:${showLine}:${b.open}:${line}`;
         build = () => {
-          const correct = b.judged === 'correct';
+          let sub;
+          if (correct) sub = [icon('check'), `Correct!${points ? `  +${points}` : ''}`];
+          else if (b.winner.first === false) sub = [icon('bell'), 'your turn!']; // queue mode: next in line
+          else sub = [icon('bell'), `buzzed first!${b.winner.ms != null ? `  ·  ${formatSeconds(b.winner.ms)}` : ''}`];
           const banner = h('div', { class: `banner${correct ? ' correct' : ''}` },
             h('div', { class: 'banner-main' }, t?.name ?? '?'),
-            h('div', { class: 'banner-sub' },
-              correct
-                ? [icon('check'), `Correct!${points ? `  +${points}` : ''}`]
-                : [icon('bell'), `buzzed first!${b.winner.ms != null ? `  ·  ${formatSeconds(b.winner.ms)}` : ''}`],
-            ),
+            h('div', { class: 'banner-sub' }, sub),
           );
           if (t) setTeamColor(banner, t.color);
-          return banner;
+          return showLine ? h('div', { class: 'footer-row' }, banner, linePanel(g, b)) : banner;
         };
       } else {
         const lockedOut = (b?.lockedOut ?? []).map((id) => teamById(g, id)).filter(Boolean);
@@ -531,6 +555,11 @@ function handleFx(fx) {
 
   switch (fx.type) {
     case 'buzz': {
+      // Queue mode: a team got in line behind the one that's answering - softer.
+      if (fx.position > 1) {
+        play('queue');
+        break;
+      }
       play('buzz');
       if (team) {
         const flash = h('div', { class: 'fx-flash' });

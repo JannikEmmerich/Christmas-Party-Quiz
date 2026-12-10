@@ -11,6 +11,8 @@ Raspberry Pi, a mini PC or a small VPS.
 - Optional per game: **hide each question** (and the multiple-choice answer
   options) until you show it, and **open the buzzers automatically** once it's
   shown.
+- Optional **buzz queue**: several teams can buzz, and they answer one after
+  another in the order they buzzed.
 - The **server** decides who buzzed first. Buzzing is in-memory and atomic, and
   feels instant over WebSockets, with a long-polling fallback.
 - The projector view gets a festive theme (snow, fairy lights, red/green/gold),
@@ -378,6 +380,19 @@ Fixing mistakes: **Undo** next to a found answer hides it again and takes the
 points back; **Show** reveals an answer without points. A team that called out
 an answer without buzzing: **⋯ → Mark correct** in the team list and pick the answer.
 
+**Several teams can buzz (queue mode, setting):** a buzz no longer locks the
+other teams. Everybody who buzzes gets in line, in buzz order. The projector
+shows the team that's answering plus *Next in line*, and each phone shows its
+place (#2, #3…) and vibrates when its turn comes.
+- **Multiple choice / open:** **W** → that team is locked out and the next team
+  in line answers. **C** → points; the rest of the line doesn't get a turn.
+- **Family Feud:** after every answer, right (click it / **1–8**) or wrong (**W**),
+  the next team in line answers. A team that has answered can buzz again to get
+  back in line at the end (not with *only one answer per team*).
+- The buzzers stay open while teams answer, so more teams can get in line.
+  **L** stops that (the line stays), **O** lets teams in again, **R** clears the
+  line and all lock-outs.
+
 **Scores:**
 - Quick **+N / −N** buttons per team.
 - The **⋯** menu per team: mark correct or wrong without buzzing, adjust the
@@ -411,6 +426,7 @@ projector and the final placement on every phone.
 | Hide each question until I show it (Q) | off |
 | Hide the answer options (multiple choice) until I show them (Q) | off |
 | Open the buzzers automatically when the question is shown | off |
+| Several teams can buzz: they answer one after another, in buzz order | off |
 | Reopen the buzzers after a wrong answer (Family Feud: after every answer) | on |
 | Deduct the penalty points for wrong answers | off |
 | Family Feud: only one answer per team and question | off |
@@ -673,23 +689,34 @@ Where the requirements left room, I chose the simplest sensible option:
 9. **Hidden questions** (setting): the question text, image and answer options
    aren't sent to the projector or the phones until shown, the same way hidden
    answers aren't. Whatever was shown is saved per question.
-10. **Rejoin** needs the admin's approval every time, because whoever has the
+10. **Queue mode** (*several teams can buzz*):
+    - Multiple choice / open: a team that answered wrong stays locked out for the
+      question, as with a single buzzer - otherwise it could simply try every option.
+    - Family Feud: a team that has answered (right or wrong) may buzz again and
+      goes to the end of the line, like the same team may buzz again with a single
+      buzzer.
+    - A team can be in line only once at a time. The order is the order the buzzes
+      reached the server, with each team's reaction time.
+    - *Reopen the buzzers after a wrong answer* only matters when you locked the
+      buzzers and the line runs empty: then they open again.
+    - The line is memory only, like the buzz winner (forgotten after a restart).
+11. **Rejoin** needs the admin's approval every time, because whoever has the
     game code could otherwise take over another team. An approved phone gets its
     own reconnect token, so a team can play on several phones at once.
-11. **After a restart**, buzz winner, lock-outs and open rejoin requests are
+12. **After a restart**, buzz winner, line, lock-outs and open rejoin requests are
     forgotten (memory only, as specified). Everything else is restored.
-12. **Editing a quiz during a game** updates the running game immediately. The
+13. **Editing a quiz during a game** updates the running game immediately. The
     current question is re-rendered, and progress on the Feud board is kept.
-13. **Kicked teams** are hidden but kept in the database for history. Their name
+14. **Kicked teams** are hidden but kept in the database for history. Their name
     and color become free again. Teams can't rename themselves; the admin can.
     "Leave" on a phone only forgets the team on that phone (it can rejoin).
-14. **After the game ends**, the podium stays on the projector until a new game
+15. **After the game ends**, the podium stays on the projector until a new game
     starts, also after a restart within 12 hours.
-15. A quiz used by the running game can't be deleted. Finished games keep the quiz title.
-16. **Stateless signed cookie** instead of a session table: fewer moving parts,
+16. A quiz used by the running game can't be deleted. Finished games keep the quiz title.
+17. **Stateless signed cookie** instead of a session table: fewer moving parts,
     and it survives restarts.
-17. The app must be served at the **root of a (sub)domain**, not under a path.
-18. **Single instance**: the live game is in memory, so don't scale the app
+18. The app must be served at the **root of a (sub)domain**, not under a path.
+19. **Single instance**: the live game is in memory, so don't scale the app
     container horizontally. One instance easily handles a party.
 
 ---

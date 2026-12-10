@@ -17,6 +17,7 @@ const DEFAULT_SETTINGS = {
   hideQuestion: false,
   hideOptions: false,
   autoOpen: false,
+  buzzQueue: false,
   autoReopen: true,
   wrongPenalty: false,
   penaltyPoints: 5,
@@ -29,6 +30,7 @@ const SETTING_CHECKS = [
   ['hideQuestion', 'Hide each question until I show it (Q)'],
   ['hideOptions', 'Hide the answer options (multiple choice) until I show them (Q)'],
   ['autoOpen', 'Open the buzzers automatically when the question is shown'],
+  ['buzzQueue', 'Several teams can buzz: they answer one after another, in buzz order'],
   ['autoReopen', 'Reopen the buzzers after a wrong answer (Family Feud: after every answer)'],
   ['wrongPenalty', 'Deduct the penalty points for wrong answers'],
   ['feudOncePerTeam', 'Family Feud: only one answer per team and question'],
@@ -436,9 +438,12 @@ function renderBuzzer(g) {
   let status;
   if (winner) {
     const correct = b.judged === 'correct';
+    let text = `${winner.name} buzzed first`;
+    if (correct) text = `${winner.name} - correct!`;
+    else if (b.winner.first === false) text = `Now answering: ${winner.name}`; // queue mode: moved up the line
     status = h('div', { class: `buzz-state winner${correct ? ' correct' : ''}` },
       icon(correct ? 'check' : 'bell'),
-      h('span', {}, correct ? `${winner.name} - correct!` : `${winner.name} buzzed first`),
+      h('span', {}, text),
       b.winner.ms != null ? h('span', { class: 'ms' }, formatSeconds(b.winner.ms)) : null,
     );
     setTeamColor(status, winner.color);
@@ -452,6 +457,7 @@ function renderBuzzer(g) {
   fill(card,
     h('div', { class: 'card-title' }, 'Buzzers'),
     status,
+    b.queueMode && winner && b.judged !== 'correct' ? lineList(g, b) : null,
     lockedOut.length
       ? h('div', { class: 'lockout-list' }, 'Locked out:', lockedOut.map((t) => {
           const chip = h('span', { class: 'chip' }, t.name);
@@ -470,6 +476,25 @@ function renderBuzzer(g) {
         : actionBtn('judge.correct', 'Correct', 'C', { cls: 'btn-success btn-lg', disabled: !winner || b.judged === 'correct' }),
       actionBtn('judge.wrong', 'Wrong', 'W', { cls: 'btn-danger btn-lg', disabled: !winner }),
     ),
+  );
+}
+
+/** Queue mode: who waits for a turn, plus whether more teams can still get in line. */
+function lineList(g, b) {
+  const chips = b.queue
+    .map((e, i) => {
+      const t = teamById(g, e.teamId);
+      if (!t) return null;
+      const chip = h('span', { class: 'chip' }, `${i + 2}. ${t.name}`, h('span', { class: 'chip-ms' }, formatSeconds(e.ms)));
+      setTeamColor(chip, t.color);
+      return chip;
+    })
+    .filter(Boolean);
+  return h('div', { class: 'lockout-list line-list' },
+    'Next in line:',
+    chips.length ? chips : h('span', { class: 'muted' }, 'nobody yet'),
+    h('span', { class: 'muted small line-note' },
+      b.open ? 'Buzzers stay open: more teams can get in line (L stops that).' : 'Buzzers locked: nobody else can get in line.'),
   );
 }
 
@@ -599,7 +624,7 @@ function renderFeud(g) {
     h('div', { class: 'card-title' }, h('span', {}, 'Family Feud board'), h('span', { class: 'muted' }, `${found} / ${a.options.length} on the board`)),
     h('p', { class: 'hint' },
       winner
-        ? `${winner.name} buzzed. On the board: click their answer. Not on the board: Wrong (W) - then everybody can buzz again.`
+        ? `${winner.name} buzzed. On the board: click their answer. Not on the board: Wrong (W) - then ${g.buzzer.queueMode ? 'the next team in line answers' : 'everybody can buzz again'}.`
         : 'Each buzz = one answer. Click the answer the team named (or press its number); wrong answers: W.',
     ),
     h('div', { class: 'feud-rows' }, rows),

@@ -8,7 +8,7 @@ import { qrSvg } from '../qr.js';
 import { isUuid } from '../validate.js';
 
 /** Sound effects the projector knows; a file sounds/<name>.mp3 (or .ogg/.wav/.m4a) replaces the built-in synth. */
-export const SOUND_NAMES = ['buzz', 'correct', 'wrong', 'ding', 'strike', 'fanfare', 'join', 'open', 'reveal', 'question'];
+export const SOUND_NAMES = ['buzz', 'correct', 'wrong', 'ding', 'strike', 'fanfare', 'join', 'queue', 'open', 'reveal', 'question'];
 
 export function publicRoutes({ pool, quizStore, auth, config, log }) {
   const router = express.Router();

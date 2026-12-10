@@ -56,6 +56,10 @@ Tip: `npm run fake-teams -- --url https://quiz.example.com --code ABCDE --teams 
       projector and phones; **Q** shows it. With **Hide the answer options** on, the next **Q** shows the
       options A-D. With **Open the buzzers automatically** on, the phones turn red as soon as
       everything is visible.
+- [ ] If you use **Several teams can buzz**: three phones buzz one after another → the projector shows
+      the first team plus *Next in line*, the phones show #2 / #3. **W** → the next team's phone
+      vibrates ("Your turn!"). In Family Feud, a team that has answered can buzz again and goes to the
+      end of the line.
 
 ## 6. Reconnects
 

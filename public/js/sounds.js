@@ -189,6 +189,13 @@ const SYNTHS = {
     bell(NOTE.B6 * 1.33, t + 0.05, 0.05, 0.6);
   },
 
+  /** Queue mode: a team got in line behind the one that's answering - a short, soft double blip. */
+  queue(t) {
+    const f = lowpass(2600);
+    held('square', 660, t, 0.07, { gain: 0.09, dest: f });
+    held('square', 990, t + 0.09, 0.12, { gain: 0.09, dest: f });
+  },
+
   /** Buzzers opened: short rising "whoop". */
   open(t) {
     held('sine', 520, t, 0.16, { gain: 0.16, toFreq: 1040 });

@@ -88,6 +88,14 @@ export function loadConfig(env = process.env) {
     errors.push(`PUBLIC_BASE_URL must be a full URL like https://quiz.example.com (got "${rawBase}").`);
     publicUrl = new URL(`http://localhost:${port}`);
   }
+  // Reserved example domains (like the value in .env.example) can never be
+  // reached by the phones: the QR code would be useless. Refuse to start.
+  if (/(^|\.)example\.(com|net|org)$|\.example$/i.test(publicUrl.hostname)) {
+    errors.push(
+      `PUBLIC_BASE_URL is still the example address ${publicUrl.origin} - set it to the address the phones use ` +
+        '(e.g. https://quiz.your-domain.com) in .env, then run: docker compose up -d',
+    );
+  }
   if (publicUrl.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(publicUrl.hostname)) {
     warnings.push('PUBLIC_BASE_URL uses http:// - phones need HTTPS for the screen wake lock, and the admin cookie is not marked Secure.');
   }

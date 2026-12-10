@@ -480,6 +480,24 @@ main {
 
 /* ---- Rejoin requests ------------------------------------------------------------------------------ */
 
+.url-warning {
+  margin-bottom: 16px;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(245, 200, 76, 0.35), var(--shadow);
+}
+
+.url-warning p {
+  margin: 0 0 8px;
+}
+
+.url-warning code {
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffe9a8;
+  word-break: break-all;
+}
+
 .rejoin-card {
   border-color: var(--gold);
   box-shadow: 0 0 0 2px rgba(245, 200, 76, 0.35), var(--shadow);

@@ -14,7 +14,7 @@ To use your own sounds, put audio files here, named after the effect they replac
 | `strike.*`    | a wrong Family Feud answer (the big X)        |
 | `fanfare.*`   | the game ends (podium)                        |
 | `join.*`      | a team joins in the lobby                     |
-| `queue.*`     | a team gets in line (setting "several teams can buzz") |
+| `queue.*`     | a team buzzes after the first one (gets in line / "also buzzed") |
 | `open.*`      | the buzzers open                              |
 | `reveal.*`    | an answer, the answer options or the scoreboard is shown |
 | `question.*`  | a new question appears                        |

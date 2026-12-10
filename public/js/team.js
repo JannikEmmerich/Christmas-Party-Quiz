@@ -4,7 +4,7 @@
 // the phone come back to the same team (same score) after a reload or screen lock.
 
 import { io } from '/socket.io/socket.io.esm.min.js';
-import { $, confetti, emitAck, h, icon, rankTeams, readableTextColor, setTeamColor, storage } from './common.js';
+import { $, confetti, emitAck, formatSeconds, h, icon, rankTeams, readableTextColor, setTeamColor, storage } from './common.js';
 
 const SESSION_KEY = 'xmasquiz.team'; // { token, teamId, gameId, code }
 
@@ -320,6 +320,9 @@ els.leaveBtn.addEventListener('click', () => {
 });
 
 /** Decides what the buzzer shows, purely from the server state. */
+/** 2 -> "2nd", 3 -> "3rd", 4 -> "4th" (at most 12 teams). */
+const ordinal = (n) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+
 function buzzerView(g, myId) {
   if (!g) return { state: 'wait', main: 'Waiting…', sub: 'No game is running' };
   const team = (id) => g.teams.find((t) => t.id === id);
@@ -343,9 +346,16 @@ function buzzerView(g, myId) {
   if (b.lockedOut.includes(myId)) return { state: 'lockedout', main: 'Locked out', sub: 'Your team already answered this question' };
   const answering = b.winner ? team(b.winner.teamId) : null;
   const answeringName = answering?.name ?? 'Another team';
-  // Queue mode: waiting in line behind the team that's answering.
+  // The teams that buzzed after the one that's answering (in order).
   const spot = (b.queue ?? []).findIndex((e) => e.teamId === myId);
+  if (spot >= 0 && !b.queueMode) {
+    // Single buzzer: no turn, but show that the buzz counted - and by how much it lost.
+    const mine = b.queue[spot];
+    const gap = mine.ms != null && b.winner?.ms != null ? ` (${formatSeconds(Math.max(0, mine.ms - b.winner.ms))} later)` : '';
+    return { state: 'other', main: answeringName, sub: `was faster - you buzzed ${ordinal(spot + 2)}${gap}`, color: answering?.color };
+  }
   if (spot >= 0) {
+    // Queue mode: waiting in line behind the team that's answering.
     return {
       state: 'queued',
       main: `#${spot + 2}`,

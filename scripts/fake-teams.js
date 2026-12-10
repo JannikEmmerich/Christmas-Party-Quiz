@@ -70,7 +70,7 @@ async function startBot(index) {
     setTimeout(async () => {
       const res = await ack(socket, 'buzz', {});
       pending = false;
-      console.log(`${name}: buzz after ${Math.round(delay)} ms -> ${res?.ok ? 'FIRST!' : res?.reason ?? 'no answer'}`);
+      console.log(`${name}: buzz after ${Math.round(delay)} ms -> ${res?.first ? 'FIRST!' : res?.ok ? `#${res.position}` : res?.reason ?? 'no answer'}`);
     }, delay);
   });
 

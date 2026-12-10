@@ -30,7 +30,8 @@ Tip: `npm run fake-teams -- --url https://quiz.example.com --code ABCDE --teams 
 - [ ] Admin → Settings → **Test projector sound**: the ding and buzz are audible through the room speakers.
 - [ ] The **mute** button (🔊) in the admin header silences the projector.
 - [ ] The lobby shows the QR code, the URL and the game code. **Scanning the QR code with a phone
-      opens the public URL** (not localhost / an IP address) with the code pre-filled.
+      opens the public URL** (not example.com / localhost / an IP address) with the code pre-filled.
+      The admin shows no *Check the address in the QR code* box.
 
 ## 4. Phones (at least 3, ideally iPhone + Android, on mobile data AND venue Wi-Fi)
 
@@ -46,7 +47,8 @@ Tip: `npm run fake-teams -- --url https://quiz.example.com --code ABCDE --teams 
 - [ ] New question → buzzers are **locked** (grey) on all phones; pressing does nothing.
 - [ ] Open buzzers (**O**) → all phones turn bright red.
 - [ ] Two or three people press at the **same moment** (count down "3-2-1"): exactly one phone shows
-      "You're first!", the others show the faster team's name; the projector shows one team, big.
+      "You're first!", the others show the faster team's name and "you buzzed 2nd (… s later)";
+      the projector shows one team, big, and the others under *Also buzzed*.
 - [ ] **W** (wrong): that team shows "Locked out", the others can buzz again (auto-reopen setting).
 - [ ] **C** (correct): points are added, the answer is shown (setting "show answer when correct"),
       all buzzers lock.

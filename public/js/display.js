@@ -371,29 +371,41 @@ function FeudBody(body) {
 }
 
 /**
- * Queue mode: the teams waiting for their turn, next to the banner of the team
- * that's answering. Shows at most 3 rows.
+ * Next to the banner of the team that's answering: the teams that buzzed after
+ * it, in order, with their reaction times. Shows at most 3 rows.
+ *  - Queue mode: "Next in line" - they answer next (shown the whole time).
+ *  - Single buzzer: "Also buzzed" - so those teams see they were 2nd, 3rd...
  */
 function linePanel(g, b) {
-  const teams = (b.queue ?? []).map((e) => teamById(g, e.teamId)).filter(Boolean);
-  const shown = teams.length > 3 ? teams.slice(0, 2) : teams;
-  const rows = shown.map((t, i) => {
-    const row = h('li', { class: 'team-chip' }, h('span', { class: 'line-pos' }, String(i + 2)), h('span', { class: 'line-name' }, t.name));
-    setTeamColor(row, t.color);
+  const entries = (b.queue ?? []).map((e) => ({ ...e, team: teamById(g, e.teamId) })).filter((e) => e.team);
+  const shown = entries.length > 3 ? entries.slice(0, 2) : entries;
+  const rows = shown.map((e, i) => {
+    const row = h('li', { class: 'team-chip' },
+      h('span', { class: 'line-pos' }, String(i + 2)),
+      h('span', { class: 'line-name' }, e.team.name),
+      e.ms != null ? h('span', { class: 'line-ms' }, formatSeconds(e.ms)) : null,
+    );
+    setTeamColor(row, e.team.color);
     return row;
   });
-  if (teams.length > shown.length) rows.push(h('li', { class: 'line-more' }, `+${teams.length - shown.length} more`));
+  if (entries.length > shown.length) rows.push(h('li', { class: 'line-more' }, `+${entries.length - shown.length} more`));
   return h('div', { class: 'line' },
-    h('div', { class: 'line-title' }, 'Next in line'),
+    h('div', { class: 'line-title' }, b.queueMode ? 'Next in line' : 'Also buzzed'),
     rows.length
       ? h('ol', { class: 'line-list' }, rows)
       : h('div', { class: 'line-empty' }, b.open ? 'Buzz to get in line!' : 'Nobody'),
   );
 }
 
-/** Bottom area: who buzzed or the buzzer state. Rebuilt only when it changes. */
+/**
+ * Bottom area: who buzzed or the buzzer state. Rebuilt only when it changes;
+ * the panel next to the banner (linePanel) updates on its own, so a late buzz
+ * doesn't replay the banner animation.
+ */
 function Footer(el) {
   let key = null;
+  let slot = null; // container for the line panel (only next to a banner)
+  let slotKey = null;
   return {
     update(g) {
       const q = g.question;
@@ -404,10 +416,7 @@ function Footer(el) {
         const t = teamById(g, b.winner.teamId);
         const points = b.winner.points ?? q?.points;
         const correct = b.judged === 'correct';
-        // Queue mode: the line is shown next to the banner while the question is still open.
-        const showLine = b.queueMode && !correct;
-        const line = showLine ? (b.queue ?? []).map((e) => `${e.teamId}/${teamById(g, e.teamId)?.name}/${teamById(g, e.teamId)?.color}`).join(',') : '';
-        next = `winner:${b.winner.teamId}:${b.judged}:${points}:${t?.name}:${t?.color}:${b.winner.first}:${showLine}:${b.open}:${line}`;
+        next = `winner:${b.winner.teamId}:${b.judged}:${points}:${t?.name}:${t?.color}:${b.winner.first}`;
         build = () => {
           let sub;
           if (correct) sub = [icon('check'), `Correct!${points ? `  +${points}` : ''}`];
@@ -418,12 +427,14 @@ function Footer(el) {
             h('div', { class: 'banner-sub' }, sub),
           );
           if (t) setTeamColor(banner, t.color);
-          return showLine ? h('div', { class: 'footer-row' }, banner, linePanel(g, b)) : banner;
+          slot = h('div', { class: 'line-slot' });
+          return h('div', { class: 'footer-row' }, banner, slot);
         };
       } else {
         const lockedOut = (b?.lockedOut ?? []).map((id) => teamById(g, id)).filter(Boolean);
         next = `buzz:${b?.open}:${q?.revealed}:${lockedOut.map((t) => `${t.id}/${t.name}`).join(',')}`;
         build = () => {
+          slot = null;
           const parts = [];
           if (b?.open) parts.push(h('div', { class: 'pill open' }, icon('bell'), 'Buzzers open - buzz now!'));
           else if (!q?.revealed) parts.push(h('div', { class: 'pill locked' }, icon('lock'), 'Get ready to buzz…'));
@@ -441,7 +452,20 @@ function Footer(el) {
       }
       if (next !== key) {
         key = next;
+        slotKey = null;
         el.replaceChildren(build());
+      }
+      if (slot) {
+        // Queue mode: while the question is open. Single buzzer: once another team buzzed too.
+        const queue = b.queue ?? [];
+        const show = b.judged !== 'correct' && (b.queueMode || queue.length > 0);
+        const nextSlot = show
+          ? `${b.queueMode}:${b.open}:${queue.map((e) => `${e.teamId}/${e.ms}/${teamById(g, e.teamId)?.name}/${teamById(g, e.teamId)?.color}`).join(',')}`
+          : '';
+        if (nextSlot !== slotKey) {
+          slotKey = nextSlot;
+          slot.replaceChildren(...(show ? [linePanel(g, b)] : []));
+        }
       }
     },
   };

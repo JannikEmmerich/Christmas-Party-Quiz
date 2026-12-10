@@ -38,6 +38,7 @@ const SETTING_CHECKS = [
   ['sound', 'Sound effects on the projector'],
 ];
 const PREVIEW_KEY = 'xmasquiz.previewHidden';
+const URL_WARNING_KEY = 'xmasquiz.urlWarningIgnored'; // "<configured> <this page>" the admin said is fine
 
 let S = null; // latest admin state from the server
 let session = { displayUrl: '', publicBaseUrl: '', maxUploadBytes: 5 * 1024 * 1024 };
@@ -457,7 +458,7 @@ function renderBuzzer(g) {
   fill(card,
     h('div', { class: 'card-title' }, 'Buzzers'),
     status,
-    b.queueMode && winner && b.judged !== 'correct' ? lineList(g, b) : null,
+    winner && b.judged !== 'correct' && (b.queueMode || b.queue.length) ? lineList(g, b) : null,
     lockedOut.length
       ? h('div', { class: 'lockout-list' }, 'Locked out:', lockedOut.map((t) => {
           const chip = h('span', { class: 'chip' }, t.name);
@@ -479,7 +480,11 @@ function renderBuzzer(g) {
   );
 }
 
-/** Queue mode: who waits for a turn, plus whether more teams can still get in line. */
+/**
+ * The teams that buzzed after the one that's answering.
+ * Queue mode: they answer next (+ whether more teams can still get in line).
+ * Single buzzer: just for information - they were 2nd, 3rd...
+ */
 function lineList(g, b) {
   const chips = b.queue
     .map((e, i) => {
@@ -490,6 +495,7 @@ function lineList(g, b) {
       return chip;
     })
     .filter(Boolean);
+  if (!b.queueMode) return h('div', { class: 'lockout-list line-list' }, 'Also buzzed:', chips);
   return h('div', { class: 'lockout-list line-list' },
     'Next in line:',
     chips.length ? chips : h('span', { class: 'muted' }, 'nobody yet'),
@@ -879,11 +885,49 @@ const editor = createQuizEditor($('#tab-quizzes'), {
   },
 });
 
+// ---- Public address check ------------------------------------------------------------------------------------
+
+/**
+ * The QR code and the join link use PUBLIC_BASE_URL from .env. When the admin
+ * page is open at another address, that setting is most likely wrong - e.g.
+ * .env was edited but the container only restarted (`docker compose restart`
+ * doesn't re-read .env; `docker compose up -d` does).
+ */
+function checkPublicUrl() {
+  const box = $('#urlWarning');
+  const configured = session.publicBaseUrl;
+  const here = location.origin;
+  const pair = `${configured} ${here}`;
+  if (!configured || configured === here || storage.get(URL_WARNING_KEY) === pair) {
+    box.classList.add('hidden');
+    return;
+  }
+  fill(box,
+    h('div', { class: 'card-title' }, 'Check the address in the QR code'),
+    h('p', {}, 'The QR code and the join link send phones to ', h('strong', {}, configured), ', but this page is open at ', h('strong', {}, here), '.'),
+    h('p', { class: 'muted' },
+      'If the phones should use ', h('strong', {}, here), ': on the server, set ', h('code', {}, `PUBLIC_BASE_URL=${here}`),
+      ' in .env and run ', h('code', {}, 'docker compose up -d'), ' (a plain restart does not re-read .env). Then reload the projector page.'),
+    h('div', { class: 'btn-row' },
+      h('button', {
+        type: 'button',
+        class: 'btn btn-small',
+        onclick: () => {
+          storage.set(URL_WARNING_KEY, pair);
+          box.classList.add('hidden');
+        },
+      }, 'Ignore - the QR address is intended'),
+    ),
+  );
+  box.classList.remove('hidden');
+}
+
 // ---- Start -------------------------------------------------------------------------------------------------
 
 (async () => {
   try {
     session = await api('GET', '/api/admin/session');
+    checkPublicUrl();
   } catch (err) {
     toast(err.message, 'error');
   }

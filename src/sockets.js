@@ -22,7 +22,8 @@
 //   team:rejoin {code, teamId}      -> {ok, teamName}   (then wait for rejoin:approved / rejoin:denied)
 //   team:rejoinCancel               -> {ok}
 //   buzz                            -> {ok, first, position} | {ok:false, reason}   (position 1 = your turn;
-//                                      queue mode: 2, 3... = place in line)
+//                                      2, 3... = buzzed after it: queue mode -> place in line,
+//                                      single buzzer -> recorded only, no turn)
 //   check                           -> {ok, joined}   (liveness check after screen unlock)
 //   cmd {action, ...args}           -> {ok} | {ok:false, error}   (admin, see ADMIN_COMMANDS)
 

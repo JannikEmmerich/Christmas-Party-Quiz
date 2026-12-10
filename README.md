@@ -187,7 +187,7 @@ Both containers use `restart: unless-stopped`, so they come back after a reboot.
 |---|---|---|
 | `ADMIN_PASSWORD` | (required) | Admin login, at least 8 characters. Changing it logs out all admin sessions. |
 | `SESSION_SECRET` | (required) | At least 32 characters (`openssl rand -hex 32`). Signs the admin cookie and derives the projector link key. |
-| `PUBLIC_BASE_URL` | `http://localhost:3000` | Public URL as the phones see it, e.g. `https://quiz.example.com`. Used for the QR code, the join URL and the origin check. No path, no trailing slash. |
+| `PUBLIC_BASE_URL` | `http://localhost:3000` | Public URL as the phones see it, e.g. `https://quiz.example.com`. Used for the QR code, the join URL and the origin check. No path, no trailing slash. The app refuses to start while it's still an `example.com` address. |
 | `BIND_ADDRESS` | `127.0.0.1` | Host interface the app port is published on (`0.0.0.0` = all). |
 | `APP_PORT` | `3000` | Host port. |
 | `TRUST_PROXY` | `loopback,linklocal,uniquelocal` | Proxies allowed to set `X-Forwarded-*` ([Express syntax](https://expressjs.com/en/guide/behind-proxies.html)). The default covers nginx on the host and a cloudflared container. |
@@ -355,7 +355,7 @@ a small **live preview** of the projector.
 | Next question | **N** / **→** | Question appears; buzzers are **locked** (grey). |
 | Show question | **Q** | Only with *Hide each question*: the projector shows "Get ready…" until you press Q. With *Hide the answer options*, the next Q shows the options A–D. |
 | Open buzzers | **O** | Phones turn red: "BUZZ!" (automatic with *Open the buzzers automatically*, as soon as the question and its options are visible). |
-| A team buzzes | (none) | Everybody else locks instantly; projector and admin show the team, big, with its reaction time. |
+| A team buzzes | (none) | Everybody else locks instantly; projector and admin show the team, big, with its reaction time. Teams that press a moment later are listed as *Also buzzed* (2nd, 3rd… with their times) and their phones show it - they don't get a turn. |
 | Correct | **C** | Points for the team, buzzers locked, answer shown (setting). |
 | Wrong | **W** | Optional penalty; the team is locked out; buzzers reopen for the others (setting). |
 | Reveal answer | **A** | Correct option highlighted / answer shown (also shows a hidden question). Revealing locks the buzzers. |
@@ -567,10 +567,15 @@ The JSON export of a quiz is a handy second backup of the questions.
 - The proxy must send `X-Forwarded-Proto: https`. The nginx sample does;
   Cloudflare does automatically.
 
-**The QR code / join URL points to the wrong address** (localhost, an IP, http)
-- Fix `PUBLIC_BASE_URL` in `.env`, then run `docker compose up -d` (recreate;
-  `restart` is not enough) and reload the projector page.
-- The startup log prints the URL in use: `... listening ... {"publicBaseUrl": ...}`.
+**The QR code / join URL points to the wrong address** (example.com, localhost, an IP, http)
+- Fix `PUBLIC_BASE_URL` in `.env` **on the server**, then run `docker compose up -d`
+  (recreate; `restart` is not enough) and reload the projector page.
+- The admin shows a *Check the address in the QR code* box when it's open at a
+  different address than `PUBLIC_BASE_URL`.
+- Check what the running container uses: `docker compose exec app printenv PUBLIC_BASE_URL`.
+  The startup log prints it too: `... listening ... {"publicBaseUrl": ...}`.
+- With an `example.com` address the app doesn't start at all;
+  `docker compose logs app` says so.
 
 **Database connection errors**
 - The log says `Waiting for database (attempt n/30)`: the app retries for about
@@ -689,7 +694,12 @@ Where the requirements left room, I chose the simplest sensible option:
 9. **Hidden questions** (setting): the question text, image and answer options
    aren't sent to the projector or the phones until shown, the same way hidden
    answers aren't. Whatever was shown is saved per question.
-10. **Queue mode** (*several teams can buzz*):
+10. **Single buzzer, late buzzes:** teams that press while the first team
+    answers are recorded in order (with their reaction times) and shown as
+    *Also buzzed*, so they know their buzz counted. They don't get a turn: after
+    a wrong answer everybody buzzes again as usual. (For turns in buzz order,
+    use queue mode.)
+11. **Queue mode** (*several teams can buzz*):
     - Multiple choice / open: a team that answered wrong stays locked out for the
       question, as with a single buzzer - otherwise it could simply try every option.
     - Family Feud: a team that has answered (right or wrong) may buzz again and
@@ -700,23 +710,23 @@ Where the requirements left room, I chose the simplest sensible option:
     - *Reopen the buzzers after a wrong answer* only matters when you locked the
       buzzers and the line runs empty: then they open again.
     - The line is memory only, like the buzz winner (forgotten after a restart).
-11. **Rejoin** needs the admin's approval every time, because whoever has the
+12. **Rejoin** needs the admin's approval every time, because whoever has the
     game code could otherwise take over another team. An approved phone gets its
     own reconnect token, so a team can play on several phones at once.
-12. **After a restart**, buzz winner, line, lock-outs and open rejoin requests are
+13. **After a restart**, buzz winner, line, lock-outs and open rejoin requests are
     forgotten (memory only, as specified). Everything else is restored.
-13. **Editing a quiz during a game** updates the running game immediately. The
+14. **Editing a quiz during a game** updates the running game immediately. The
     current question is re-rendered, and progress on the Feud board is kept.
-14. **Kicked teams** are hidden but kept in the database for history. Their name
+15. **Kicked teams** are hidden but kept in the database for history. Their name
     and color become free again. Teams can't rename themselves; the admin can.
     "Leave" on a phone only forgets the team on that phone (it can rejoin).
-15. **After the game ends**, the podium stays on the projector until a new game
+16. **After the game ends**, the podium stays on the projector until a new game
     starts, also after a restart within 12 hours.
-16. A quiz used by the running game can't be deleted. Finished games keep the quiz title.
-17. **Stateless signed cookie** instead of a session table: fewer moving parts,
+17. A quiz used by the running game can't be deleted. Finished games keep the quiz title.
+18. **Stateless signed cookie** instead of a session table: fewer moving parts,
     and it survives restarts.
-18. The app must be served at the **root of a (sub)domain**, not under a path.
-19. **Single instance**: the live game is in memory, so don't scale the app
+19. The app must be served at the **root of a (sub)domain**, not under a path.
+20. **Single instance**: the live game is in memory, so don't scale the app
     container horizontally. One instance easily handles a party.
 
 ---
